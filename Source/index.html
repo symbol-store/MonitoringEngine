@@ -26,8 +26,10 @@
   <option value="3">Auto-approve: 3 min</option>
   <option value="5">Auto-approve: 5 min</option>
   <option value="10">Auto-approve: 10 min</option>
+  <option value="480">Auto-approve: 8 h</option>
 </select>
 <span id="auto-approve-status"></span>
+<button id="download-log">Download query log</button>
 <div id="query"></div>
 <div id="reject-overlay" hidden>
   <form id="reject-dialog">
@@ -628,6 +630,23 @@ function sendReportCommand(action, replyIsNextQuery) {
 let reportInFlight = false;
 let queryShown = false;
 
+// Kept in memory only, so a reload starts an empty log.
+const queryLog = [];
+
+function logShownQuery(decision) {
+  if (!queryShown) return;
+  const comment = `;; ${new Date().toISOString()} ${decision}`.replace(/\n/g, "\n;; ");
+  queryLog.push(comment + "\n" + queryView.state.doc.toString() + "\n");
+}
+
+function downloadQueryLog() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([queryLog.join("\n")], { type: "text/plain" }));
+  link.download = `queries-${new Date().toISOString().replace(/[:.]/g, "-")}.bql`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
 const autoApproveSelect = document.getElementById("auto-approve");
 const autoApproveStatus = document.getElementById("auto-approve-status");
 let autoApproveUntil = 0;
@@ -704,6 +723,7 @@ async function approveShownQuery() {
   if (!boss) return;
   const wrapped = boss.wrap(queryView.state.doc.toString(), "Approve");
   if (wrapped.isError) { console.warn("approve wrap failed:", wrapped.text); return; }
+  logShownQuery(autoApproving() ? "auto-approved" : "approved");
   if (await loadCode(wrapped.text.replace(/\s+$/, ""), false)) loadCode("refresh");
 }
 document.getElementById("approve").addEventListener("click", approveShownQuery);
@@ -721,6 +741,7 @@ autoApproveSelect.addEventListener("change", () => {
 document.getElementById("reject").addEventListener("click", async () => {
   const reason = await askRejectReason();
   if (reason === null) return; // dismissed without rejecting
+  logShownQuery(reason ? "rejected: " + reason : "rejected");
   bttMenu(false);
   loadCode(reason ? `(RejectedByUserWithReason ${JSON.stringify(reason)})` : "reject");
 });
@@ -730,6 +751,8 @@ window.addEventListener("keydown", (e) => {
   if (e.ctrlKey) { e.preventDefault(); document.getElementById("approve").click(); }
   else if (e.altKey) { e.preventDefault(); document.getElementById("reject").click(); }
 });
+
+document.getElementById("download-log").addEventListener("click", downloadQueryLog);
 
 loadCode();
 </script>

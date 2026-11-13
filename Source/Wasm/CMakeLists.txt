@@ -27,10 +27,13 @@ set(CHIBI_INCLUDE_DIR "${CHIBI_SRC_DIR}/include")
 set(CHIBI_MODULE_DIR "${CHIBI_SRC_DIR}/lib")
 set(GENERATED_FFI_BINDINGS "${BOSS_NATIVE_BUILD_DIR}/Source/Shims/chibi-bindings.c")
 set(HOST_CHIBI "${CHIBI_SRC_DIR}/chibi-scheme")
+# BOSS includes spdlog header-only and downloads it into the native build.
+set(SPDLOG_INCLUDE_DIR "${BOSS_NATIVE_BUILD_DIR}/deps/include")
 
 foreach(_required IN ITEMS
     "${CHIBI_SRC_DIR}/sexp.c" "${CHIBI_INCLUDE_DIR}/chibi/eval.h"
-    "${GENERATED_FFI_BINDINGS}" "${CHIBI_MODULE_DIR}/init-7.scm" "${HOST_CHIBI}")
+    "${GENERATED_FFI_BINDINGS}" "${CHIBI_MODULE_DIR}/init-7.scm" "${HOST_CHIBI}"
+    "${SPDLOG_INCLUDE_DIR}/spdlog/spdlog.h")
   if(NOT EXISTS "${_required}")
     message(FATAL_ERROR
       "Missing reusable native-build artifact: ${_required}\n"
@@ -83,7 +86,7 @@ add_executable(boss
 set_target_properties(boss PROPERTIES
   CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
   OUTPUT_NAME "boss" SUFFIX ".js")
-target_include_directories(boss PRIVATE "${BOSS_SOURCE_DIR}/Source" "${CHIBI_INCLUDE_DIR}")
+target_include_directories(boss PRIVATE "${BOSS_SOURCE_DIR}/Source" "${CHIBI_INCLUDE_DIR}" "${SPDLOG_INCLUDE_DIR}")
 set_source_files_properties("${GENERATED_FFI_BINDINGS}" PROPERTIES
   INCLUDE_DIRECTORIES "${BOSS_SOURCE_DIR}/Source")
 target_link_libraries(boss PRIVATE chibi_wasm)
