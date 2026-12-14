@@ -317,7 +317,7 @@ function attachRadialMenu(view) {
   function applyWrap(action, node) {
     if (!boss) return;
     const oldText = view.state.doc.toString();
-    const wrapped = boss.wrap(oldText.slice(node.from, node.to), action);
+    const wrapped = boss.wrap(oldText.slice(node.from, node.to), action, true);
     if (wrapped.isError) { console.warn('wrap failed:', wrapped.text); return; }
     // Capture fold status (by tree path) before the reprint shifts every position.
     const oldTree = parsePos(oldText);
@@ -721,7 +721,7 @@ document.getElementById("refresh").addEventListener("click", () => loadCode("ref
 async function approveShownQuery() {
   bttMenu(false);
   if (!boss) return;
-  const wrapped = boss.wrap(queryView.state.doc.toString(), "Approve");
+  const wrapped = boss.wrap(queryView.state.doc.toString(), "Approve", false);
   if (wrapped.isError) { console.warn("approve wrap failed:", wrapped.text); return; }
   logShownQuery(autoApproving() ? "auto-approved" : "approved");
   if (await loadCode(wrapped.text.replace(/\s+$/, ""), false)) loadCode("refresh");

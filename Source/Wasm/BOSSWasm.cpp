@@ -34,8 +34,8 @@ boss::EvalResult evaluate(std::string const& expression, bool pretty) {
 }
 
 // Wrap an expression in (wrapper <expr>) without evaluating the payload:
-// read the datum, cons the wrapper head on, pretty-print via boss-print.
-boss::EvalResult wrap(std::string const& expression, std::string const& wrapper) {
+// read the datum, cons the wrapper head on, print the result.
+boss::EvalResult wrap(std::string const& expression, std::string const& wrapper, bool pretty) {
   WasmContext& context = sharedContext();
   if(context.guard.ctx == nullptr) {
     return {true, "failed to initialize BOSS chibi context"};
@@ -56,11 +56,15 @@ boss::EvalResult wrap(std::string const& expression, std::string const& wrapper)
   } else {
     wrapped = sexp_cons(ctx, inner, SEXP_NULL);
     wrapped = sexp_cons(ctx, sexp_intern(ctx, wrapper.c_str(), -1), wrapped);
-    print_proc = sexp_env_ref(ctx, env, sexp_intern(ctx, "boss-print", -1), SEXP_FALSE);
-    arg_list = sexp_list1(ctx, wrapped);
-    result_str = sexp_apply(ctx, print_proc, arg_list);
+    if(pretty) {
+      print_proc = sexp_env_ref(ctx, env, sexp_intern(ctx, "boss-print", -1), SEXP_FALSE);
+      arg_list = sexp_list1(ctx, wrapped);
+      result_str = sexp_apply(ctx, print_proc, arg_list);
+    } else {
+      result_str = sexp_write_to_string(ctx, wrapped);
+    }
     if(sexp_exceptionp(result_str) || !sexp_stringp(result_str)) {
-      out = {true, "failed to pretty-print wrapped expression"};
+      out = {true, "failed to print wrapped expression"};
     } else {
       out = {false, sexp_string_data(result_str)};
     }
