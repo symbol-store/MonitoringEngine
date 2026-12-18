@@ -428,6 +428,7 @@ function synopsisColumns(tree) {
       const cell = col[k];
       if (typeof cell === 'number') { dots.push({ col: name, x, v: cell }); x += 1; }
       else if (cell === 'NULL') { x += 1; }
+      else if (Array.isArray(cell) && cell[0] === 'RunOfNulls') { x += cell[1]; }
       else if (Array.isArray(cell) && cell[0] === 'RunOfLengthWithProperties') {
         sawRun = true;
         const len = cell[1];
